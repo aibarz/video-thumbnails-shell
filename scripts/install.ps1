@@ -2,15 +2,32 @@
 param([string]$VlcDirectory)
 $ErrorActionPreference='Stop'
 if (-not [Environment]::Is64BitProcess) { throw 'Ejecuta PowerShell de 64 bits.' }
-if (-not $VlcDirectory) {
-    $candidates=@('D:\Program Files\VideoLAN.VLC','C:\Program Files\VideoLAN\VLC','C:\Program Files\VideoLAN.VLC')
-    $running=Get-Process vlc -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($running -and $running.Path) { $candidates=@((Split-Path $running.Path))+ $candidates }
-    $VlcDirectory=$candidates | Where-Object { (Test-Path (Join-Path $_ 'libvlc.dll')) -and (Test-Path (Join-Path $_ 'plugins\demux\libxmeye_plugin.dll')) } | Select-Object -First 1
+function Test-XmVlc([string]$Directory) {
+    if ([string]::IsNullOrWhiteSpace($Directory)) { return $false }
+    try {
+        return [IO.File]::Exists([IO.Path]::Combine($Directory,'libvlc.dll')) -and
+            [IO.File]::Exists([IO.Path]::Combine($Directory,'plugins\demux\libxmeye_plugin.dll'))
+    } catch { return $false }
 }
-if (-not $VlcDirectory -or -not (Test-Path (Join-Path $VlcDirectory 'libvlc.dll')) -or
-    -not (Test-Path (Join-Path $VlcDirectory 'plugins\demux\libxmeye_plugin.dll'))) {
-    throw 'Se necesita VLC 3 x64 con libxmeye_plugin.dll. Indica -VlcDirectory si está en otra ruta.'
+if (-not $VlcDirectory) {
+    $candidates=@()
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+        if ($base) {
+            $candidates += [IO.Path]::Combine($base,'VideoLAN','VLC')
+            $candidates += [IO.Path]::Combine($base,'VideoLAN.VLC')
+        }
+    }
+    foreach ($key in @('HKCU:\Software\VideoLAN\VLC','HKLM:\Software\VideoLAN\VLC')) {
+        $entry=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+        if ($entry -and $entry.InstallDir) { $candidates += [string]$entry.InstallDir }
+    }
+    foreach ($process in @(Get-Process vlc -ErrorAction SilentlyContinue)) {
+        try { if ($process.Path) { $candidates += [IO.Path]::GetDirectoryName($process.Path) } } catch {}
+    }
+    $VlcDirectory=$candidates | Where-Object { Test-XmVlc $_ } | Select-Object -First 1
+}
+if (-not (Test-XmVlc $VlcDirectory)) {
+    throw 'No se encontró VLC 3 x64 con plugins\demux\libxmeye_plugin.dll. Instala el módulo compatible o indica -VlcDirectory con la carpeta de VLC. Consulta https://github.com/aibarz/vlc-xmeye-demux#instalación-experimental'
 }
 $root=Join-Path $env:LOCALAPPDATA 'XmEyeThumbnails'
 $cls='{710E302F-0DD1-4B5B-9620-9A914FE7824E}'
