@@ -61,11 +61,11 @@ static bool copyStream(IStream* stream,const std::wstring& path) {
     }
     CloseHandle(h); return ok && total>0;
 }
-static bool runWorker(const std::wstring& exe,const std::wstring& vlc,const Temp& t) {
+static DWORD runWorker(const std::wstring& exe,const std::wstring& vlc,const Temp& t) {
     // All arguments are absolute paths and cannot contain a quote on Windows.
     std::wstring cmd=L"\""+exe+L"\" \""+vlc+L"\" \""+t.input+L"\" \""+t.output+L"\"";
     STARTUPINFOW si{}; si.cb=sizeof(si); PROCESS_INFORMATION pi{};
-    if(!CreateProcessW(exe.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)) return false;
+    if(!CreateProcessW(exe.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)) return 1000+GetLastError();
     HANDLE job=CreateJobObjectW(nullptr,nullptr);
     if(job) {
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION lim{};
@@ -78,7 +78,7 @@ static bool runWorker(const std::wstring& exe,const std::wstring& vlc,const Temp
     else { TerminateProcess(pi.hProcess,1); WaitForSingleObject(pi.hProcess,2000); }
     if(job) CloseHandle(job);
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
-    return wait==WAIT_OBJECT_0 && code==0;
+    return wait==WAIT_OBJECT_0 ? code : 2000;
 }
 class Provider final: public IInitializeWithStream, public IThumbnailProvider {
     LONG refs=1; IStream* stream=nullptr;
@@ -102,11 +102,14 @@ public:
         if(!bitmap || !alpha) return E_POINTER; *bitmap=nullptr; *alpha=WTSAT_UNKNOWN;
         if(!stream || !cx) return E_INVALIDARG;
         std::wstring dir=moduleDir(), vlc=vlcDirectory(dir);
-        if(vlc.empty()) return E_FAIL;
-        Temp t; if(!t.create() || !copyStream(stream,t.input) ||
-           !runWorker(dir+L"\\thumb-worker.exe",vlc,t)) return E_FAIL;
+        if(vlc.empty()) return MAKE_HRESULT(1,FACILITY_ITF,0x201);
+        Temp t;
+        if(!t.create()) return MAKE_HRESULT(1,FACILITY_ITF,0x202);
+        if(!copyStream(stream,t.input)) return MAKE_HRESULT(1,FACILITY_ITF,0x203);
+        DWORD worker=runWorker(dir+L"\\thumb-worker.exe",vlc,t);
+        if(worker) return MAKE_HRESULT(1,FACILITY_ITF,0x300+(worker%0x400));
         HBITMAP h=(HBITMAP)LoadImageW(nullptr,t.output.c_str(),IMAGE_BITMAP,0,0,LR_LOADFROMFILE|LR_CREATEDIBSECTION);
-        if(!h) return E_FAIL;
+        if(!h) return MAKE_HRESULT(1,FACILITY_ITF,0x204);
         BITMAP b{}; GetObjectW(h,sizeof(b),&b);
         if(b.bmWidth<=0 || b.bmHeight<=0) {DeleteObject(h);return E_FAIL;}
         if((UINT)std::max(b.bmWidth,b.bmHeight)>cx) {
