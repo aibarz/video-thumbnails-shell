@@ -10,6 +10,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test installer discovery
+        shell: powershell
+        run: .\tests\installer.ps1
       - name: Compile native components
         shell: pwsh
         run: |
