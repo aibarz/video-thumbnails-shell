@@ -174,7 +174,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM wp,LPARAM lp) {
         openBtn=make(L"BUTTON",L"Elegir archivo",BS_PUSHBUTTON,1);
         saveBtn=make(L"BUTTON",L"Guardar informe",BS_PUSHBUTTON,2); EnableWindow(saveBtn,FALSE);
         check=make(L"BUTTON",L"Incluir bytes iniciales",BS_AUTOCHECKBOX,3);
-        combo=make(WC_COMBOBOXW,L"",CBS_DROPDOWNLIST|WS_VSCROLL,4);
+        combo=make(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL,4);
         for(auto s:{L"256 bytes",L"4 KiB",L"64 KiB"}) SendMessageW(combo,CB_ADDSTRING,0,(LPARAM)s);
         SendMessageW(combo,CB_SETCURSEL,0,0); EnableWindow(combo,FALSE);
         label=make(L"STATIC",L"Los bytes y cabeceras pueden contener imagen, audio o identificadores. Revisa el informe antes de compartirlo.",0,5);
@@ -194,6 +194,16 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM wp,LPARAM lp) {
     return DefWindowProcW(h,m,wp,lp);
 }
 int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR,int show) {
+    int argc=0; wchar_t** argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+    if(argv && argc==4 && std::wstring(argv[1])==L"--report") {
+        std::string result=report(argv[2],0);
+        if(result.rfind("ERROR:",0)==0) {LocalFree(argv);return 2;}
+        HANDLE out=CreateFileW(argv[3],GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+        if(out==INVALID_HANDLE_VALUE) {LocalFree(argv);return 3;}
+        DWORD n=0; BOOL ok=WriteFile(out,result.data(),(DWORD)result.size(),&n,nullptr);
+        CloseHandle(out); LocalFree(argv); return ok && n==result.size()?0:4;
+    }
+    if(argv) LocalFree(argv);
     WNDCLASSW c{}; c.lpfnWndProc=proc; c.hInstance=inst; c.lpszClassName=L"XmHeaderInspector";
     c.hCursor=LoadCursorW(nullptr,IDC_ARROW); c.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);
     if(!RegisterClassW(&c)) return 1;
