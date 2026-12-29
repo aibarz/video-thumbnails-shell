@@ -46,6 +46,20 @@ static std::string codec(const Bytes& b,size_t p,size_t n) {
     if(avc>=2 && avc>hevc) return "AVC/H.264 (indicativo)";
     return "sin confirmar";
 }
+static std::string nalTypes(const Bytes& b,size_t p,size_t n) {
+    std::ostringstream o; size_t end=p+std::min({n,b.size()-p,size_t(4096)}); unsigned count=0;
+    for(size_t i=p;i+4<end && count<12;i++) {
+        size_t k=0;
+        if(!b[i] && !b[i+1] && !b[i+2] && b[i+3]==1) k=4;
+        else if(!b[i] && !b[i+1] && b[i+2]==1) k=3;
+        if(!k || i+k>=end) continue;
+        unsigned v=b[i+k];
+        if(count++) o<<", ";
+        o<<"AVC:"<<(v&31)<<"/HEVC:"<<((v>>1)&63);
+        i+=k;
+    }
+    return count?o.str():"sin prefijos";
+}
 static std::string report(const wchar_t* path,size_t raw) {
     HANDLE h=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
                          nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -87,11 +101,17 @@ static std::string report(const wchar_t* path,size_t raw) {
         if(payload>64*1024*1024) {p++;skipped++;continue;}
         if(t==0xfc || t==0xfd) {
             video++;
-            auto c=codec(b,p+head,payload);
-            if(c!="sin confirmar" && (detected=="sin confirmar" || t==0xfc)) detected=c;
+            // Inter-frame AVC slices can resemble HEVC parameter sets.
+            if(t==0xfc) {
+                auto c=codec(b,p+head,payload);
+                if(c!="sin confirmar") detected=c;
+            }
         }
         bool first=t==0xfc && firstFC==SIZE_MAX;
-        if(first) firstFC=p;
+        if(first) {
+            firstFC=p;
+            o<<"NAL del primer FC (tipos candidatos): "<<nalTypes(b,p+head,payload)<<"\r\n";
+        }
         if(shown<32 || first) {
             o<<"Offset "<<p<<" (0x"<<std::hex<<p<<std::dec<<") tipo "
              <<std::hex<<std::uppercase<<t<<std::nouppercase<<std::dec
