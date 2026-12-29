@@ -59,8 +59,18 @@ static bool writeBmp(const wchar_t* path,const Frame& f) {
         ok=WriteFile(out,f.snapshot.data()+size_t(f.height-1-y)*f.pitch,f.width*4,&n,nullptr)!=0 && n==f.width*4;
     CloseHandle(out); return ok;
 }
+struct DecodeSlot {
+    HANDLE semaphore=nullptr; bool held=false;
+    DecodeSlot() {
+        semaphore=CreateSemaphoreW(nullptr,2,2,L"Local\\XmEyeThumbnailDecode-v1");
+        if(semaphore) held=WaitForSingleObject(semaphore,3000)==WAIT_OBJECT_0;
+    }
+    ~DecodeSlot(){if(held) ReleaseSemaphore(semaphore,1,nullptr);if(semaphore) CloseHandle(semaphore);}
+};
 int wmain(int argc,wchar_t** argv) {
     if(argc!=4) return 2;
+    DecodeSlot slot; if(!slot.held) return 8;
+    SetPriorityClass(GetCurrentProcess(),BELOW_NORMAL_PRIORITY_CLASS);
     std::wstring dir=argv[1], dll=dir+L"\\libvlc.dll", plugins=dir+L"\\plugins";
     SetDllDirectoryW(dir.c_str()); SetEnvironmentVariableW(L"VLC_PLUGIN_PATH",plugins.c_str());
     HMODULE mod=LoadLibraryW(dll.c_str()); if(!mod) return 3;
