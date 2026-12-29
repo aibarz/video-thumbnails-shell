@@ -21,7 +21,7 @@ jobs:
           $build = 'call "' + $dev + '" -arch=x64 && cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\provider.cpp /link /DEF:src\provider.def /OUT:package\xmthumb.dll ole32.lib gdi32.lib user32.lib uuid.lib && cl /nologo /std:c++17 /EHsc /O2 /MT src\worker.cpp /link /OUT:package\thumb-worker.exe'
           & cmd.exe /d /s /c $build
           if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $LASTEXITCODE" }
-          Copy-Item scripts\install.ps1,scripts\uninstall.ps1 package\
+          Copy-Item scripts\install.cmd,scripts\install.ps1,scripts\uninstall.ps1 package\
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
