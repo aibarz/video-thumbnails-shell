@@ -78,7 +78,7 @@ static std::string report(const wchar_t* path,size_t raw) {
     CloseHandle(h); b.resize(read);
     if(!good) return "ERROR: lectura incompleta.\r\n";
     std::ostringstream o;
-    o<<"XMEye Header Inspector 1.0\r\n";
+    o<<"XMEye Header Inspector 1.1\r\n";
     o<<"Tamano del archivo: "<<size.QuadPart<<" bytes\r\n";
     o<<"Bytes examinados: "<<b.size()<<"\r\n";
     o<<"No se incluye nombre ni ruta del archivo.\r\n\r\n";
