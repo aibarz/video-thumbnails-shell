@@ -46,7 +46,7 @@ static void __cdecl displayFrame(void* opaque,void*) {
 static bool writeBmp(const wchar_t* path,const Frame& f) {
     if(f.snapshot.empty()) return false;
     BITMAPFILEHEADER file{}; BITMAPINFOHEADER info{};
-    info.biSize=sizeof(info); info.biWidth=f.width; info.biHeight=-static_cast<LONG>(f.height);
+    info.biSize=sizeof(info); info.biWidth=f.width; info.biHeight=static_cast<LONG>(f.height);
     info.biPlanes=1; info.biBitCount=32; info.biCompression=BI_RGB;
     info.biSizeImage=f.width*f.height*4;
     file.bfType=0x4d42; file.bfOffBits=sizeof(file)+sizeof(info);
@@ -56,7 +56,7 @@ static bool writeBmp(const wchar_t* path,const Frame& f) {
     DWORD n; bool ok=WriteFile(out,&file,sizeof(file),&n,nullptr) &&
         WriteFile(out,&info,sizeof(info),&n,nullptr);
     for(unsigned y=0;ok && y<f.height;y++)
-        ok=WriteFile(out,f.snapshot.data()+size_t(y)*f.pitch,f.width*4,&n,nullptr)!=0 && n==f.width*4;
+        ok=WriteFile(out,f.snapshot.data()+size_t(f.height-1-y)*f.pitch,f.width*4,&n,nullptr)!=0 && n==f.width*4;
     CloseHandle(out); return ok;
 }
 int wmain(int argc,wchar_t** argv) {
