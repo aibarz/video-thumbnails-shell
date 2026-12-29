@@ -18,13 +18,13 @@ No se instala ningún servicio ni tarea residente. Rusty Files depende de si uti
 
 ## Inspector portátil de cabeceras
 
-Descarga `header-inspector.exe` desde [Inspector 1.0](https://github.com/aibarz/video-thumbnails-shell/releases/tag/inspector-v1.0.0). No necesita instalarse ni VLC.
+Descarga `header-inspector.exe` desde [Inspector 1.1](https://github.com/aibarz/video-thumbnails-shell/releases/tag/inspector-v1.1.0). No necesita instalarse ni VLC.
 
 1. Abre el ejecutable y pulsa **Elegir archivo**.
 2. Revisa la vista previa. Para formatos desconocidos puedes activar **Incluir bytes iniciales** y elegir 256 bytes, 4 KiB o 64 KiB.
 3. Pulsa **Guardar informe** y comparte el TXT si deseas que estudiemos el formato.
 
-El programa lee hasta 2 MiB en local y muestra candidatos a cabeceras XMEye, tamaños y códec indicativo. Los informes omiten la ruta y el nombre del archivo. Las cabeceras y los bytes opcionales pueden contener identificadores o fragmentos multimedia. Revisa el informe antes de compartirlo. El programa no transmite datos ni modifica el vídeo.
+El programa lee hasta 2 MiB en local y muestra candidatos a cabeceras XMEye, tamaños y códec indicativo y tipos NAL del primer FC. Los informes omiten la ruta y el nombre del archivo. Las cabeceras y los bytes opcionales pueden contener identificadores o fragmentos multimedia. Revisa el informe antes de compartirlo. El programa no transmite datos ni modifica el vídeo.
 
 ## Desinstalación
 
