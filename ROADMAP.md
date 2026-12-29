@@ -1,34 +1,16 @@
-# Plan de trabajo
+# Estado y próximos pasos
 
-## Inicio
+## Windows x64
 
-Empezar después de finalizar el trabajo de vídeo en curso. Primera fase limitada a `.h264` y H.264 en Windows. AVI queda para después.
+- Implementado el proveedor COM bajo demanda, el trabajador libVLC y los scripts de instalación y retirada por usuario.
+- Compilación con MSVC en GitHub Actions.
+- En el T520 se validó extracción y respuesta de la interfaz de miniaturas de Windows con dos grabaciones XMEye privadas. Ambas tenían extensión `.h264` y vídeo HEVC. No se han publicado las grabaciones.
+- Se comprobó el uso del trabajador con una copia parcial de 16 MiB. La instalación no añade servicios.
+- Pendiente validar H.264 real, más variantes y archivos dañados, así como una carpeta grande con caché fría y caliente.
+- Pendiente verificar la retirada y restauración en más versiones de Windows.
 
-## 1. Extracción
+## Fases posteriores
 
-- Revisar [vlc-xmeye-demux](https://github.com/aibarz/vlc-xmeye-demux) y probar si libVLC con sus módulos compatibles puede extraer un fotograma sin mostrar una ventana.
-- Detectar el códec por contenido. Las muestras privadas documentadas con extensión `.h264` contienen HEVC; verificar H.264 real cuando exista una muestra adecuada.
-- Si libVLC no resulta práctico, evaluar FFmpeg con un adaptador del formato XMEye y revisar las licencias.
-- No modificar las grabaciones. Manejar archivos truncados o desconocidos sin bloquear el proceso.
-
-## 2. Windows
-
-- Implementar `IThumbnailProvider` e `IInitializeWithStream`. Mantener el aislamiento de procesos de Windows.
-- Generar miniaturas bajo demanda y aprovechar la caché de Windows. No crear un servicio residente ni un vigilante de carpetas.
-- Registrar optativamente el proveedor para `.h264`, conservando y restaurando la configuración anterior.
-- Medir tiempo, CPU y memoria con una carpeta de prueba, incluida una apertura con caché vacía. Ajustar la concurrencia y los tiempos de espera según los resultados.
-- Probar instalación, caché y desinstalación en un equipo.
-
-## 3. Fases posteriores
-
-- AVI después de validar `.h264`.
-- Confirmar la aplicación y versión de Rusty Files y comprobar si reutiliza el proveedor de Windows.
-- Evaluar un `.thumbnailer` para Linux con el mismo extractor.
-
-## Criterios de aceptación
-
-- Explorer muestra una miniatura sin convertir el original.
-- Los vídeos normales mantienen su comportamiento previo.
-- Los archivos inválidos no bloquean el explorador.
-- Se puede desinstalar y restaurar la configuración anterior.
-- Se documentan códecs probados y coste medido de CPU y memoria.
+1. AVI XMEye después de validar H.264.
+2. Confirmar si Rusty Files usa el proveedor de miniaturas de Windows.
+3. Evaluar un `.thumbnailer` para Linux reutilizando la extracción.
