@@ -2,32 +2,27 @@
 
 Show previews of XMEye `.h264` recordings in Windows Explorer using an on-demand native thumbnail provider and the existing VLC 3 x64 installation with the XMEye demux plugin.
 
-## Install on Windows x64
+## Instalación en Windows x64
 
-1. Download and extract the `xmthumb-win-x64.zip` release.
-2. Open PowerShell in the extracted folder and run:
+1. Descarga y extrae `xmthumb-win-x64.zip` desde [Releases](https://github.com/aibarz/video-thumbnails-shell/releases/latest).
+2. Haz doble clic en `install.cmd`.
+3. Abre una carpeta con archivos `.h264` en Explorer y selecciona iconos grandes.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
-   ```
-
-3. Open a folder containing `.h264` files in Explorer and select large icons. Windows may reuse its thumbnail cache. Installation applies to the current Windows user.
-
-The installer finds VLC in common locations. For another location use:
+Se instala para el usuario actual. El instalador localiza VLC 3 x64 con `plugins\demux\libxmeye_plugin.dll`. El módulo se mantiene en [vlc-xmeye-demux](https://github.com/aibarz/vlc-xmeye-demux). Si VLC está en otra ruta, ejecuta desde PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -VlcDirectory 'D:\Program Files\VideoLAN.VLC'
 ```
 
-The existing VLC must include `plugins\demux\libxmeye_plugin.dll`. The plugin is maintained separately in [vlc-xmeye-demux](https://github.com/aibarz/vlc-xmeye-demux). No system service or startup task is installed. Rusty Files support depends on whether the application uses Windows thumbnail handlers. Linux and AVI are future work.
+No se instala ningún servicio ni tarea residente. Rusty Files depende de si utiliza los proveedores de miniaturas de Windows. Linux y AVI quedan para fases posteriores.
 
-## Remove
+## Desinstalación
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\XmEyeThumbnails\uninstall.ps1"
 ```
 
-The previous per-user `.h264` association is restored if this provider still owns it. Windows may retain cached images until its cache is refreshed. If a DLL is still loaded, close Explorer or sign out before deleting remaining files.
+Se restaura la asociación anterior si este proveedor todavía la controla. Windows puede conservar imágenes en caché. Si la DLL sigue en uso, cierra Explorer o cierra sesión antes de borrar los archivos restantes.
 
 ## How it works
 
