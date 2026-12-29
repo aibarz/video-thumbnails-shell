@@ -11,17 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile native components
-        shell: cmd
+        shell: pwsh
         run: |
-          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64
-          if errorlevel 1 exit /b 1
-          mkdir package
-          cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\provider.cpp /link /DEF:src\provider.def /OUT:package\xmthumb.dll ole32.lib gdi32.lib uuid.lib
-          if errorlevel 1 exit /b 1
-          cl /nologo /std:c++17 /EHsc /O2 /MT src\worker.cpp /link /OUT:package\thumb-worker.exe
-          if errorlevel 1 exit /b 1
-          copy scripts\install.ps1 package\
-          copy scripts\uninstall.ps1 package\
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC not found' }
+          $dev = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+          New-Item -ItemType Directory package | Out-Null
+          $build = 'call "' + $dev + '" -arch=x64 && cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\provider.cpp /link /DEF:src\provider.def /OUT:package\xmthumb.dll ole32.lib gdi32.lib uuid.lib && cl /nologo /std:c++17 /EHsc /O2 /MT src\worker.cpp /link /OUT:package\thumb-worker.exe'
+          & cmd.exe /d /s /c $build
+          if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $LASTEXITCODE" }
+          Copy-Item scripts\install.ps1,scripts\uninstall.ps1 package\
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
