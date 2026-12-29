@@ -1,0 +1,4 @@
+LIBRARY xmthumb
+EXPORTS
+ DllGetClassObject
+ DllCanUnloadNow
