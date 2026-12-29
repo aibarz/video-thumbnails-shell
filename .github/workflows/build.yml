@@ -1,0 +1,30 @@
+name: Build Windows x64
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native components
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64
+          if errorlevel 1 exit /b 1
+          mkdir package
+          cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\provider.cpp /link /DEF:src\provider.def /OUT:package\xmthumb.dll ole32.lib gdi32.lib uuid.lib
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++17 /EHsc /O2 /MT src\worker.cpp /link /OUT:package\thumb-worker.exe
+          if errorlevel 1 exit /b 1
+          copy scripts\install.ps1 package\
+          copy scripts\uninstall.ps1 package\
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: xmthumb-win-x64
+          path: package/
+          if-no-files-found: error
